@@ -1,0 +1,94 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://char.glb" id="2_char"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.13, 0.15, 0.24, 1)
+sky_horizon_color = Color(0.38, 0.33, 0.36, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+tonemap_mode = 2
+ambient_light_source = 3
+ambient_light_color = Color(0.45, 0.42, 0.5, 1)
+ambient_light_energy = 0.9
+
+[sub_resource type="CapsuleMesh" id="cap"]
+radius = 0.33
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.09, 0.09, 0.12, 1)
+
+[sub_resource type="CapsuleShape3D" id="cap_shape"]
+radius = 0.33
+height = 1.75
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(80, 0.4, 80)
+
+[sub_resource type="BoxMesh" id="ground"]
+size = Vector3(80, 0.4, 80)
+
+[sub_resource type="StandardMaterial3D" id="mat_ground"]
+albedo_color = Color(0.13, 0.2, 0.14, 1)
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.86, -0.35, 0.36, 0, 0.72, 0.69, -0.5, -0.6, 0.62, 0, 12, 0)
+light_energy = 1.1
+shadow_enabled = false
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.2, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="GroundBody"]
+shape = SubResource("ground_shape")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("ground")
+material_override = SubResource("mat_ground")
+position = Vector3(0, -0.2, 0)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1.0, 6)
+script = ExtResource("1_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("cap_shape")
+
+[node name="Body" type="MeshInstance3D" parent="Player"]
+visible = false
+mesh = SubResource("cap")
+material_override = SubResource("mat_body")
+
+[node name="Char" parent="Player" instance=ExtResource("2_char")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.85, 0)
+
+[node name="Swing" type="MeshInstance3D" parent="Player"]
+visible = false
+position = Vector3(0, 1.1, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.2, 0, -0.2, 0.98, 0, 3.2, 11)
+fov = 60.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Stamp" type="Label" parent="HUD"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 420.0
+offset_bottom = 40.0
+text = "build 261217-0136"
+theme_override_font_sizes/font_size = 16

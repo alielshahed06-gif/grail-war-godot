@@ -1,0 +1,26 @@
+config_version=5
+
+[application]
+config/name="Grail War"
+config/description="Vertical slice"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[input]
+move_forward={"deadzone":0.2,"events":[{"keycode":87},{"keycode":4194320}]}
+move_back={"deadzone":0.2,"events":[{"keycode":83},{"keycode":4194322}]}
+move_left={"deadzone":0.2,"events":[{"keycode":65},{"keycode":4194319}]}
+move_right={"deadzone":0.2,"events":[{"keycode":68},{"keycode":4194321}]}
+attack={"deadzone":0.2,"events":[{"keycode":82},{"keycode":32}]}
+dash={"deadzone":0.2,"events":[{"keycode":4194325}]}
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=0
+anti_aliasing/quality/msaa_3d=1
