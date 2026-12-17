@@ -153,7 +153,7 @@ func _fit_char() -> void:
 			for iz in 2:
 				var corner := box.position + Vector3(box.size.x * ix, box.size.y * iy, box.size.z * iz)
 				miny = minf(miny, (flip * corner).y)
-	base_basis = flip.scaled(Vector3(s, s, s))
+	base_basis = Basis(Vector3.UP, PI) * flip.scaled(Vector3(s, s, s))
 	fit_y = -miny * s
 	c.basis = base_basis
 	c.position = Vector3(0, fit_y, 0)

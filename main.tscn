@@ -90,11 +90,5 @@ offset_left = 12.0
 offset_top = 8.0
 offset_right = 420.0
 offset_bottom = 40.0
-text = "build 261217-0215"
+text = "build 261217-0225"
 theme_override_font_sizes/font_size = 16
-
-[node name="Dbg" type="Label" parent="HUD"]
-offset_left = 12.0
-offset_top = 44.0
-offset_right = 800.0
-offset_bottom = 76.0
