@@ -172,6 +172,7 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 
 	function setStatusNotice(text) {
+		text = 'مش عارف أحمّل اللعبة. اتأكد من النت، وامسح الصفحة وافتحها تاني.\n' + text;
 		while (statusNotice.lastChild) {
 			statusNotice.removeChild(statusNotice.lastChild);
 		}
