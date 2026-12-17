@@ -157,6 +157,7 @@ func _fit_char() -> void:
 	fit_y = -miny * s
 	c.basis = base_basis
 	c.position = Vector3(0, fit_y, 0)
+	_apply_toon(c)
 	print("FIT size=", box.size, " scale=", s, " y=", fit_y)
 
 func _apply_toon(c: Node3D) -> void:
@@ -271,7 +272,7 @@ func _locomotion(delta: float) -> void:
 	# two bounces per cycle, lowest at contact
 	var bob := -0.02 * amp + absf(c) * 0.045 * amp
 	$Body.position.y = bob
-	$Char.position = Vector3(0, fit_y + bob, 0)
+	$Char.position = Vector3(0, fit_y - 0.8 + bob, 0)
 
 func _process(delta: float) -> void:
 	if get_parent().get_node_or_null("Forest") == null:
