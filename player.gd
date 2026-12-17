@@ -113,14 +113,14 @@ func _ready() -> void:
 func _tune_proportions(sk: Skeleton3D) -> void:
 	# tall, slim, long-limbed anime proportions instead of the base model's chibi build
 	var scale_map := {
-		"Head": Vector3(0.86, 0.86, 0.86),
+		"Head": Vector3(0.76, 0.76, 0.76),
 		"Neck": Vector3(0.92, 1.06, 0.92),
 		"Spine": Vector3(1.0, 1.05, 1.0),
 		"Spine1": Vector3(1.0, 1.05, 1.0),
-		"LeftUpLeg": Vector3(0.94, 1.20, 0.94),
-		"RightUpLeg": Vector3(0.94, 1.20, 0.94),
-		"LeftLeg": Vector3(0.92, 1.16, 0.92),
-		"RightLeg": Vector3(0.92, 1.16, 0.92),
+		"LeftUpLeg": Vector3(0.94, 1.34, 0.94),
+		"RightUpLeg": Vector3(0.94, 1.34, 0.94),
+		"LeftLeg": Vector3(0.92, 1.30, 0.92),
+		"RightLeg": Vector3(0.92, 1.30, 0.92),
 		"LeftArm": Vector3(0.92, 1.12, 0.92),
 		"RightArm": Vector3(0.92, 1.12, 0.92),
 		"LeftForeArm": Vector3(0.90, 1.10, 0.90),
@@ -269,8 +269,12 @@ func _locomotion(delta: float) -> void:
 	_rot("RightArm", s * 0.62 * amp, 0.0, -1.05)
 	_rot("LeftForeArm", -(0.55 + 0.45 * amp), 0.0, 0.0)
 	_rot("RightForeArm", -(0.55 + 0.45 * amp), 0.0, 0.0)
+	# hips carry the weight: side shift, a little forward lean, and a roll on the feet
+	_rot("Hips", 0.05, s * 0.09, s * 0.05)
+	_rot("LeftFoot", -s * 0.30 * amp - 0.04, 0.0, 0.0)
+	_rot("RightFoot", s * 0.30 * amp - 0.04, 0.0, 0.0)
 	# spine leads the turn, head stays level
-	_rot("Spine", 0.10 * amp, -s * 0.14 * amp, 0.0)
+	_rot("Spine", 0.10 * amp, -s * 0.14 * amp, -s * 0.05)
 	_rot("Spine1", 0.04, -s * 0.08 * amp, 0.0)
 	_rot("Head", -0.06 - 0.04 * amp, s * 0.05 * amp, 0.0)
 	# two bounces per cycle, lowest at contact
