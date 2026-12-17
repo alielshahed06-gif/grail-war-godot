@@ -55,6 +55,7 @@ var sk: Skeleton3D = null
 var bone_idx := {}
 var gait_phase := 0.0
 var demo_walk := false
+var face_cam := false
 
 func _ready() -> void:
 	sk = find_child("Skeleton3D", true, false)
@@ -66,6 +67,8 @@ func _ready() -> void:
 		var q = JavaScriptBridge.eval("window.location.search", true)
 		if q != null and "walk=1" in str(q):
 			demo_walk = true
+		if q != null and "face=1" in str(q):
+			face_cam = true
 
 func _tune_proportions(sk: Skeleton3D) -> void:
 	# tall, slim, long-limbed anime proportions instead of the base model's chibi build
@@ -133,6 +136,8 @@ func _locomotion(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_locomotion(delta)
+	if face_cam:
+		$Char.rotation.y = PI
 	var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
 	var want: Vector3 = global_position + Vector3(0, 2.05, 0) + back * 4.2
 	cam.global_position = cam.global_position.lerp(want, clampf(delta * 9.0, 0.0, 1.0))
