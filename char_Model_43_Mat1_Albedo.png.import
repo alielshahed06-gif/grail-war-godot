@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m3doqggk04cm"
-path="res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.ctex"
+path.s3tc="res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.s3tc.ctex"
+path.etc2="res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9f290b409f058390a5da3bee77ecbe04"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://char_Model_43_Mat1_Albedo.png"
-dest_files=["res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.ctex"]
+dest_files=["res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.s3tc.ctex", "res://.godot/imported/char_Model_43_Mat1_Albedo.png-55ad12deb9783c5349c24b38b2abee1e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -21,6 +21,8 @@ attack={"deadzone":0.2,"events":[{"keycode":82},{"keycode":32}]}
 dash={"deadzone":0.2,"events":[{"keycode":4194325}]}
 
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/directional_shadow/size=0

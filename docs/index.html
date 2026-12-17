@@ -89,7 +89,25 @@ body {
 	text-align: center;
 	z-index: 1;
 }
-		</style>
+		
+#loadtext {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 18%;
+	margin: 0 auto;
+	width: 84%;
+	text-align: center;
+	direction: rtl;
+	font-family: system-ui, "Noto Sans Arabic", "Segoe UI", sans-serif;
+	font-size: 20px;
+	line-height: 1.5;
+	color: #f2f2f2;
+	display: none;
+}
+#loadtext.stalled { color: #ffd166; }
+#status-progress { height: 14px; }
+</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
@@ -106,12 +124,13 @@ body {
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
 			<progress id="status-progress"></progress>
+			<div id="loadtext"></div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15264248,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2312640,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -119,6 +138,18 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
+	const loadText = document.getElementById('loadtext');
+	let lastProgressAt = Date.now();
+	const STALL_MS = 15000;
+	function fmtMB(b) { return (b / 1048576).toFixed(1); }
+	setInterval(function () {
+		if (!initializing) { return; }
+		if (Date.now() - lastProgressAt > STALL_MS) {
+			loadText.classList.add('stalled');
+			loadText.style.display = 'block';
+			loadText.textContent = 'التحميل واقف. الشبكة بطيئة — سيب الصفحة مفتوحة شوية، أو امسح الصفحة وافتحها تاني.';
+		}
+	}, 2000);
 
 	let initializing = true;
 	let statusMode = '';
@@ -134,6 +165,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		loadText.style.display = mode === 'progress' ? 'block' : 'none';
+		if (mode === 'progress' && !loadText.textContent) { loadText.textContent = 'بيبدأ التحميل…'; }
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
@@ -151,6 +184,9 @@ const engine = new Engine(GODOT_CONFIG);
 
 	function displayFailureNotice(err) {
 		console.error(err);
+		loadText.classList.add('stalled');
+		loadText.style.display = 'block';
+		setStatusNotice('مش عارف أحمّل اللعبة. اتأكد من النت وامسح الصفحة وافتحها تاني.');
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
 		} else if (typeof err === 'string') {
@@ -201,12 +237,17 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
+				lastProgressAt = Date.now();
+				loadText.classList.remove('stalled');
 				if (current > 0 && total > 0) {
+					var pct = Math.min(100, Math.round(current / total * 100));
 					statusProgress.value = current;
 					statusProgress.max = total;
+					loadText.textContent = 'التحميل ' + pct + '%  —  نزّل ' + fmtMB(current) + ' ميجا';
 				} else {
 					statusProgress.removeAttribute('value');
 					statusProgress.removeAttribute('max');
+					loadText.textContent = 'بيبدأ التحميل…';
 				}
 			},
 		}).then(() => {
@@ -217,4 +258,5 @@ const engine = new Engine(GODOT_CONFIG);
 		</script>
 	</body>
 </html>
+
 
