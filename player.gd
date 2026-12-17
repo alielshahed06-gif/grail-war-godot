@@ -81,6 +81,7 @@ var gait_phase := 0.0
 var demo_walk := false
 var face_cam := false
 var orbit := 0.0
+var zoom := false
 var close_cam := false
 
 func _ready() -> void:
@@ -108,6 +109,8 @@ func _ready() -> void:
 			face_cam = true
 		if q != null and "close=1" in str(q):
 			close_cam = true
+		if q != null and "zoom=1" in str(q):
+			zoom = true
 		if q != null and "orbit=" in str(q):
 			var tail: String = str(q).split("orbit=")[1]
 			orbit = float(tail.split("&")[0])
@@ -174,6 +177,9 @@ func _apply_toon(c: Node3D) -> void:
 	for m in c.find_children("*", "MeshInstance3D", true, false):
 		if not m.visible or m.mesh == null:
 			continue
+		# the face features are flat quads: an outline pass turns each of them
+		# into a dark rim with skin inside, which reads as a doll mask
+		var no_outline: bool = String(m.name).contains("Face")
 		for i in m.mesh.get_surface_count():
 			var base: Material = m.get_active_material(i)
 			var sm := ShaderMaterial.new()
@@ -182,9 +188,10 @@ func _apply_toon(c: Node3D) -> void:
 				sm.set_shader_parameter("albedo_tex", base.albedo_texture)
 			elif base is BaseMaterial3D:
 				sm.set_shader_parameter("tint", base.albedo_color)
-			var om := ShaderMaterial.new()
-			om.shader = outline
-			sm.next_pass = om
+			if not no_outline:
+				var om := ShaderMaterial.new()
+				om.shader = outline
+				sm.next_pass = om
 			m.set_surface_override_material(i, sm)
 
 func _build_forest() -> void:
@@ -306,6 +313,10 @@ func _process(delta: float) -> void:
 	# vertical fov is fixed the figure keeps its height but the sides are tight
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = vp.x / maxf(1.0, vp.y)
+	if zoom:
+		co = 0.95
+		cu = 1.52
+		cl = 1.50
 	if aspect < 1.0:
 		co *= 0.86
 		cu = 1.42
