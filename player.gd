@@ -368,21 +368,3 @@ func _make_swing_mesh() -> void:
 	$Swing.mesh = blade
 	$Swing.material_override = m
 
-func _update_slash(p: float) -> void:
-	# ribbon between two radii, swept from the start angle to the current one
-	var a0 := -1.30
-	var a1: float = lerpf(a0, 1.30, clampf(p, 0.0, 1.0))
-	var steps := 18
-	_swing_im.clear_surfaces()
-	_swing_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in steps + 1:
-		var t := float(i) / float(steps)
-		var a: float = lerpf(a0, a1, t)
-		var r_mid := 0.66
-		var half := 0.17 * (1.0 - 0.55 * t)
-		var c := Vector3(cos(a), sin(a), 0.0)
-		_swing_im.surface_add_vertex(c * (r_mid - half))
-		_swing_im.surface_add_vertex(c * (r_mid + half))
-	_swing_im.surface_end()
-	if _swing_mat:
-		_swing_mat.albedo_color = Color(1, 1, 1, 0.95 * (1.0 - 0.75 * clampf(p, 0.0, 1.0)))
