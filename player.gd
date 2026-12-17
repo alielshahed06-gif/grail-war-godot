@@ -51,24 +51,61 @@ func _physics_process(delta: float) -> void:
 	$Swing.rotation.x = lerpf(-0.9, 1.1, p)
 	$Swing.position = Vector3(0, 1.1, 0)
 
+const ALIAS := {
+	"LeftArm": ["upper_arm.L","LeftUpperArm"],
+	"RightArm": ["upper_arm.R","RightUpperArm"],
+	"LeftForeArm": ["forearm.L","LeftLowerArm"],
+	"RightForeArm": ["forearm.R","RightLowerArm"],
+	"LeftUpLeg": ["thigh.L","LeftUpperLeg"],
+	"RightUpLeg": ["thigh.R","RightUpperLeg"],
+	"LeftLeg": ["shin.L","LeftLowerLeg"],
+	"RightLeg": ["shin.R","RightLowerLeg"],
+	"LeftFoot": ["foot.L"],
+	"RightFoot": ["foot.R"],
+	"Spine": ["spine"],
+	"Spine1": ["chest"],
+	"Spine2": ["upper_chest","chest"],
+	"Head": ["head"],
+	"Neck": ["neck"],
+	"Hips": ["hips"],
+}
+var char_y_off := 0.0
+var base_basis := Basis()
+var fit_y := 0.0
+
 var sk: Skeleton3D = null
 var bone_idx := {}
 var gait_phase := 0.0
 var demo_walk := false
 var face_cam := false
+var close_cam := false
 
 func _ready() -> void:
 	sk = find_child("Skeleton3D", true, false)
 	if sk:
-		_tune_proportions(sk)
+		if find_child("Skeleton3D", true, false) and sk.get_bone_count() > 0 and bone_idx.is_empty():
+			pass
+		if sk.find_bone("Hips") != -1:
+			_tune_proportions(sk)
 		for i in sk.get_bone_count():
 			bone_idx[sk.get_bone_name(i)] = i
+		for k in ALIAS.keys():
+			if not bone_idx.has(k):
+				for alt in ALIAS[k]:
+					if bone_idx.has(alt):
+						bone_idx[k] = bone_idx[alt]
+						break
+		if not bone_idx.has("Hips"):
+			char_y_off = -0.85
+		_fit_char()
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("window.location.search", true)
 		if q != null and "walk=1" in str(q):
 			demo_walk = true
 		if q != null and "face=1" in str(q):
 			face_cam = true
+		if q != null and "close=1" in str(q):
+			close_cam = true
 
 func _tune_proportions(sk: Skeleton3D) -> void:
 	# tall, slim, long-limbed anime proportions instead of the base model's chibi build
@@ -90,6 +127,34 @@ func _tune_proportions(sk: Skeleton3D) -> void:
 		var n := sk.get_bone_name(i)
 		if scale_map.has(n):
 			sk.set_bone_pose_scale(i, scale_map[n])
+
+func _fit_char() -> void:
+	var c := $Char
+	for m in c.find_children("*", "MeshInstance3D", true, false):
+		var low := String(m.name).to_lower()
+		if low.contains("robo") or low.contains("icosphere"):
+			m.visible = false
+	var box := AABB()
+	var first := true
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = mi.transform * mi.get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	if first:
+		return
+	var b := Basis()
+	if box.size.z > box.size.y * 1.2:
+		b = Basis(Vector3.RIGHT, -PI * 0.5)
+		var t := box.size.y
+		box.size.y = box.size.z
+		box.size.z = t
+		box.position = Vector3(box.position.x, box.position.z, -box.position.y)
+	var s := 1.72 / maxf(0.05, box.size.y)
+	base_basis = b.scaled(Vector3(s, s, s))
+	fit_y = -box.position.y * s
+	c.basis = base_basis
+	c.position = Vector3(0, fit_y, 0)
+	print("FIT size=", box.size, " scale=", s, " y=", fit_y)
 
 func _rot(bone: String, ax: float, ay: float, az: float) -> void:
 	if sk == null or not bone_idx.has(bone):
@@ -132,13 +197,19 @@ func _locomotion(delta: float) -> void:
 	# two bounces per cycle, lowest at contact
 	var bob := -0.02 * amp + absf(c) * 0.045 * amp
 	$Body.position.y = bob
-	$Char.position.y = -0.85 + bob
+		$Char.position = Vector3(0, fit_y + bob, 0)
 
 func _process(delta: float) -> void:
 	_locomotion(delta)
-	if face_cam:
-		$Char.rotation.y = PI
+	$Char.basis = Basis(Vector3.UP, (PI if face_cam else 0.0)) * base_basis
 	var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
-	var want: Vector3 = global_position + Vector3(0, 2.05, 0) + back * 4.2
+	var co := 4.2
+	var cu := 2.05
+	var cl := 1.05
+	if close_cam:
+		co = 1.05
+		cu = 1.55
+		cl = 1.40
+	var want: Vector3 = global_position + Vector3(0, cu, 0) + back * co
 	cam.global_position = cam.global_position.lerp(want, clampf(delta * 9.0, 0.0, 1.0))
-	cam.look_at(global_position + Vector3(0, 1.05, 0))
+	cam.look_at(global_position + Vector3(0, cl, 0))
