@@ -78,6 +78,7 @@ var bone_idx := {}
 var gait_phase := 0.0
 var demo_walk := false
 var face_cam := false
+var orbit := 0.0
 var close_cam := false
 
 func _ready() -> void:
@@ -105,6 +106,9 @@ func _ready() -> void:
 			face_cam = true
 		if q != null and "close=1" in str(q):
 			close_cam = true
+		if q != null and "orbit=" in str(q):
+			var tail: String = str(q).split("orbit=")[1]
+			orbit = float(tail.split("&")[0])
 
 func _tune_proportions(sk: Skeleton3D) -> void:
 	# tall, slim, long-limbed anime proportions instead of the base model's chibi build
@@ -279,7 +283,7 @@ func _process(delta: float) -> void:
 		_build_forest()
 	_locomotion(delta)
 	$Char.basis = Basis(Vector3.UP, (PI if face_cam else 0.0)) * base_basis
-	var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
+	var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, yaw + deg_to_rad(orbit))
 	var co := 3.2
 	var cu := 1.55
 	var cl := 1.05
@@ -287,6 +291,15 @@ func _process(delta: float) -> void:
 		co = 1.9
 		cu = 1.32
 		cl = 1.15
+	# portrait phones: pull in a little and frame the whole figure, since the
+	# vertical fov is fixed the figure keeps its height but the sides are tight
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = vp.x / maxf(1.0, vp.y)
+	if aspect < 1.0:
+		co *= 0.86
+		cu = 1.42
+		cl = 1.02
+	cam.fov = 60.0 if aspect >= 1.0 else 66.0
 	var want: Vector3 = global_position + Vector3(0, cu, 0) + back * co
 	cam.global_position = cam.global_position.lerp(want, clampf(delta * 9.0, 0.0, 1.0))
 	cam.look_at(global_position + Vector3(0, cl, 0))
