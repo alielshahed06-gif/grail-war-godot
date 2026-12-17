@@ -52,6 +52,8 @@ func _physics_process(delta: float) -> void:
 	$Swing.position = Vector3(0, 1.1, 0)
 
 const ALIAS := {
+	"LeftShoulder": ["LeftShoulder","shoulder.L"],
+	"RightShoulder": ["RightShoulder","shoulder.R"],
 	"LeftArm": ["upper_arm.L","LeftUpperArm"],
 	"RightArm": ["upper_arm.R","RightUpperArm"],
 	"LeftForeArm": ["forearm.L","LeftLowerArm"],
@@ -253,6 +255,8 @@ func _locomotion(delta: float) -> void:
 		_rot("RightArm", 0.05, 0.0, -1.15)
 		_rot("LeftForeArm", -0.18, 0.0, 0.0)
 		_rot("RightForeArm", -0.18, 0.0, 0.0)
+		_rot("LeftShoulder", 0.0, 0.0, 0.0)
+		_rot("RightShoulder", 0.0, 0.0, 0.0)
 		_rot("Spine", 0.0, 0.0, 0.0)
 		return
 	var amp := clampf(spd / 6.2, 0.35, 1.0)
@@ -264,6 +268,9 @@ func _locomotion(delta: float) -> void:
 	_rot("RightUpLeg", -s * 0.85 * amp, 0.0, -0.03)
 	_rot("LeftLeg", maxf(0.0, -s) * 1.25 * amp + 0.06, 0.0, 0.0)
 	_rot("RightLeg", maxf(0.0, s) * 1.25 * amp + 0.06, 0.0, 0.0)
+	# shoulders lead the arm swing so the whole arm does not move as one piece
+	_rot("LeftShoulder", s * 0.12 * amp, 0.0, 0.0)
+	_rot("RightShoulder", -s * 0.12 * amp, 0.0, 0.0)
 	# arms counter the legs, elbows stay bent like a runner
 	_rot("LeftArm", -s * 0.62 * amp, 0.0, 1.05)
 	_rot("RightArm", s * 0.62 * amp, 0.0, -1.05)
@@ -271,14 +278,14 @@ func _locomotion(delta: float) -> void:
 	_rot("RightForeArm", -(0.55 + 0.45 * amp), 0.0, 0.0)
 	# hips carry the weight: side shift, a little forward lean, and a roll on the feet
 	_rot("Hips", 0.05, s * 0.09, s * 0.05)
-	_rot("LeftFoot", -s * 0.30 * amp - 0.04, 0.0, 0.0)
-	_rot("RightFoot", s * 0.30 * amp - 0.04, 0.0, 0.0)
+	_rot("LeftFoot", -s * 0.38 * amp - 0.04, 0.0, 0.0)
+	_rot("RightFoot", s * 0.38 * amp - 0.04, 0.0, 0.0)
 	# spine leads the turn, head stays level
 	_rot("Spine", 0.10 * amp, -s * 0.14 * amp, -s * 0.05)
 	_rot("Spine1", 0.04, -s * 0.08 * amp, 0.0)
 	_rot("Head", -0.06 - 0.04 * amp, s * 0.05 * amp, 0.0)
 	# two bounces per cycle, lowest at contact
-	var bob := -0.02 * amp + absf(c) * 0.045 * amp
+	var bob := -0.035 * amp + absf(c) * 0.06 * amp
 	$Body.position.y = bob
 	$Char.position = Vector3(0, fit_y - 0.8 + bob, 0)
 
