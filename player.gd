@@ -83,8 +83,6 @@ var close_cam := false
 func _ready() -> void:
 	sk = find_child("Skeleton3D", true, false)
 	if sk:
-		if find_child("Skeleton3D", true, false) and sk.get_bone_count() > 0 and bone_idx.is_empty():
-			pass
 		if sk.find_bone("Hips") != -1:
 			_tune_proportions(sk)
 		for i in sk.get_bone_count():
@@ -98,6 +96,7 @@ func _ready() -> void:
 		if not bone_idx.has("Hips"):
 			char_y_off = -0.85
 		_fit_char()
+	_build_forest()
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("window.location.search", true)
 		if q != null and "walk=1" in str(q):
@@ -134,27 +133,102 @@ func _fit_char() -> void:
 		var low := String(m.name).to_lower()
 		if low.contains("robo") or low.contains("icosphere"):
 			m.visible = false
+	var inv: Transform3D = c.global_transform.affine_inverse()
 	var box := AABB()
 	var first := true
 	for mi in c.find_children("*", "MeshInstance3D", true, false):
-		var a: AABB = mi.transform * mi.get_aabb()
+		if not mi.visible or mi.mesh == null:
+			continue
+		var a: AABB = inv * mi.global_transform * mi.get_aabb()
 		box = a if first else box.merge(a)
 		first = false
 	if first:
 		return
 	var b := Basis()
-	if box.size.z > box.size.y * 1.2:
-		b = Basis(Vector3.RIGHT, -PI * 0.5)
-		var t := box.size.y
-		box.size.y = box.size.z
-		box.size.z = t
-		box.position = Vector3(box.position.x, box.position.z, -box.position.y)
 	var s := 1.72 / maxf(0.05, box.size.y)
-	base_basis = b.scaled(Vector3(s, s, s))
-	fit_y = -box.position.y * s
+	var flip := Basis()
+	var miny := INF
+	for ix in 2:
+		for iy in 2:
+			for iz in 2:
+				var corner := box.position + Vector3(box.size.x * ix, box.size.y * iy, box.size.z * iz)
+				miny = minf(miny, (flip * corner).y)
+	base_basis = flip.scaled(Vector3(s, s, s))
+	fit_y = -miny * s
 	c.basis = base_basis
 	c.position = Vector3(0, fit_y, 0)
 	print("FIT size=", box.size, " scale=", s, " y=", fit_y)
+
+func _apply_toon(c: Node3D) -> void:
+	var toon: Shader = load("res://toon.gdshader")
+	var outline: Shader = load("res://outline.gdshader")
+	if toon == null or outline == null:
+		return
+	for m in c.find_children("*", "MeshInstance3D", true, false):
+		if not m.visible or m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var base: Material = m.get_active_material(i)
+			var sm := ShaderMaterial.new()
+			sm.shader = toon
+			if base is BaseMaterial3D and base.albedo_texture != null:
+				sm.set_shader_parameter("albedo_tex", base.albedo_texture)
+			elif base is BaseMaterial3D:
+				sm.set_shader_parameter("tint", base.albedo_color)
+			var om := ShaderMaterial.new()
+			om.shader = outline
+			sm.next_pass = om
+			m.set_surface_override_material(i, sm)
+
+func _build_forest() -> void:
+	var host := get_parent()
+	if host.get_node_or_null("Forest") != null:
+		return
+	var root := Node3D.new()
+	root.name = "Forest"
+	host.add_child(root)
+	print("FOREST start, host=", host.name)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.09
+	trunk.bottom_radius = 0.17
+	trunk.height = 3.2
+	trunk.radial_segments = 6
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.15, 0.11, 0.09)
+	trunk_mat.roughness = 1.0
+	var leaf := SphereMesh.new()
+	leaf.radius = 1.15
+	leaf.height = 1.9
+	leaf.radial_segments = 8
+	leaf.rings = 5
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.07, 0.15, 0.10)
+	leaf_mat.roughness = 1.0
+	for i in 95:
+		var a := rng.randf() * TAU
+		var r := 8.0 + rng.randf() * 24.0
+		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		var s := 0.8 + rng.randf() * 0.9
+		var t := MeshInstance3D.new()
+		t.mesh = trunk
+		t.material_override = trunk_mat
+		t.position = pos + Vector3(0, 1.6 * s, 0)
+		t.scale = Vector3(s, s, s)
+		t.rotation.y = rng.randf() * TAU
+		root.add_child(t)
+		var l := MeshInstance3D.new()
+		l.mesh = leaf
+		l.material_override = leaf_mat
+		l.position = pos + Vector3(0, 3.2 * s + 0.15, 0)
+		l.scale = Vector3(s * (0.9 + rng.randf() * 0.5), s * (0.85 + rng.randf() * 0.4), s * (0.9 + rng.randf() * 0.5))
+		root.add_child(l)
+	var we := host.get_node_or_null("WorldEnvironment")
+	if we and we.environment:
+		we.environment.fog_enabled = true
+		we.environment.fog_light_color = Color(0.42, 0.44, 0.50)
+		we.environment.fog_density = 0.018
 
 func _rot(bone: String, ax: float, ay: float, az: float) -> void:
 	if sk == null or not bone_idx.has(bone):
@@ -197,19 +271,24 @@ func _locomotion(delta: float) -> void:
 	# two bounces per cycle, lowest at contact
 	var bob := -0.02 * amp + absf(c) * 0.045 * amp
 	$Body.position.y = bob
-		$Char.position = Vector3(0, fit_y + bob, 0)
+	$Char.position = Vector3(0, fit_y + bob, 0)
 
 func _process(delta: float) -> void:
+	if get_parent().get_node_or_null("Forest") == null:
+		_build_forest()
 	_locomotion(delta)
 	$Char.basis = Basis(Vector3.UP, (PI if face_cam else 0.0)) * base_basis
 	var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
-	var co := 4.2
-	var cu := 2.05
+	var co := 3.2
+	var cu := 1.55
 	var cl := 1.05
 	if close_cam:
-		co = 1.05
-		cu = 1.55
-		cl = 1.40
+		co = 1.9
+		cu = 1.32
+		cl = 1.15
 	var want: Vector3 = global_position + Vector3(0, cu, 0) + back * co
 	cam.global_position = cam.global_position.lerp(want, clampf(delta * 9.0, 0.0, 1.0))
 	cam.look_at(global_position + Vector3(0, cl, 0))
+	var dbg := get_parent().get_node_or_null("HUD/Dbg")
+	if dbg:
+		dbg.text = "cam %s char %s trees %d" % [str(cam.global_position.snapped(Vector3(0.1,0.1,0.1))), str($Char.scale.snapped(Vector3(0.01,0.01,0.01))), (get_parent().get_node_or_null("Forest").get_child_count() if get_parent().get_node_or_null("Forest") else -1)]
