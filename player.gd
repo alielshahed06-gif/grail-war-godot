@@ -4,6 +4,7 @@ const SPEED_WALK := 2.6
 const SPEED_RUN := 6.2
 const ACCEL := 22.0
 const GRAVITY := 22.0
+const SWING_T := 0.62
 
 @onready var cam: Camera3D = get_parent().get_node("Camera3D")
 var yaw := 0.0
@@ -15,6 +16,17 @@ func _physics_process(delta: float) -> void:
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
 		Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	)
+	var running := Input.is_action_pressed("dash")
+	# on-screen controls feed the same input vector the keyboard does
+	var tc := get_parent().get_node_or_null("HUD/TouchControls")
+	if tc != null and tc.active:
+		if tc.move.length() > 0.12:
+			input = tc.move
+			if tc.move.length() > 0.82:
+				running = true
+		if tc.attack_queued:
+			tc.attack_queued = false
+			_start_swing()
 	if demo_walk:
 		input = Vector2(0, -1)
 	var cam: Camera3D = get_viewport().get_camera_3d()
@@ -22,7 +34,6 @@ func _physics_process(delta: float) -> void:
 	if cam:
 		basis_yaw = cam.global_rotation.y
 	var dir: Vector3 = Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, basis_yaw)
-	var running := Input.is_action_pressed("dash")
 	var target_speed := SPEED_RUN if running else SPEED_WALK
 	if dir.length() > 0.05:
 		dir = dir.normalized()
@@ -38,18 +49,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	rotation.y = yaw
 	if Input.is_action_just_pressed("attack"):
-		attack_t = 0.0001
-		swing_id += 1
+		_start_swing()
 	if attack_t > 0.0:
 		attack_t += delta
-		if attack_t > 0.62:
+		if attack_t > SWING_T:
 			attack_t = 0.0
 	# the swing follows the facing captured at the moment the attack starts
 	$Swing.visible = attack_t > 0.0
-	$Swing.rotation.y = yaw
-	var p: float = clampf(attack_t / 0.62, 0.0, 1.0)
-	$Swing.rotation.x = lerpf(-0.9, 1.1, p)
-	$Swing.position = Vector3(0, 1.1, 0)
+	# a short white pulse so a tap on the attack button is unmistakable
+	var fl := get_parent().get_node_or_null("HUD/Flash")
+	if fl:
+		fl.color = Color(1, 1, 1, 0.22 * (1.0 - attack_t / 0.45)) if attack_t > 0.0 and attack_t < 0.45 else Color(1, 1, 1, 0)
+	var p: float = clampf(attack_t / SWING_T, 0.0, 1.0)
+	# the blade sweeps across the plane the camera sees, just in front of the body
+	$Swing.rotation = Vector3(0.0, yaw, lerpf(1.35, -1.35, p))
+	$Swing.position = Vector3(0.34, 0.45, 0.40)
 
 const ALIAS := {
 	"LeftShoulder": ["LeftShoulder","shoulder.L"],
@@ -100,7 +114,8 @@ func _ready() -> void:
 		if not bone_idx.has("Hips"):
 			char_y_off = -0.85
 		_fit_char()
-	_build_forest()
+	call_deferred("_build_forest")
+	_make_swing_mesh()
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("window.location.search", true)
 		if q != null and "walk=1" in str(q):
@@ -325,6 +340,49 @@ func _process(delta: float) -> void:
 	var want: Vector3 = global_position + Vector3(0, cu, 0) + back * co
 	cam.global_position = cam.global_position.lerp(want, clampf(delta * 9.0, 0.0, 1.0))
 	cam.look_at(global_position + Vector3(0, cl, 0))
+	if OS.has_feature("web"):
+		var tcx := get_parent().get_node_or_null("HUD/TouchControls")
+		var st := {"px": snappedf(global_position.x, 0.01), "pz": snappedf(global_position.z, 0.01),
+			"atk": snappedf(attack_t, 0.001), "sid": swing_id,
+			"tca": (tcx.active if tcx else false), "mx": snappedf(tcx.move.x, 0.01) if tcx else 0.0,
+			"my": snappedf(tcx.move.y, 0.01) if tcx else 0.0,
+			"sw": $Swing.visible, "mesh": ($Swing.mesh != null)}
+		JavaScriptBridge.eval("window.__state = %s;" % JSON.stringify(st), true)
 	var dbg := get_parent().get_node_or_null("HUD/Dbg")
 	if dbg:
 		dbg.text = "cam %s char %s trees %d" % [str(cam.global_position.snapped(Vector3(0.1,0.1,0.1))), str($Char.scale.snapped(Vector3(0.01,0.01,0.01))), (get_parent().get_node_or_null("Forest").get_child_count() if get_parent().get_node_or_null("Forest") else -1)]
+
+func _start_swing() -> void:
+	attack_t = 0.0001
+	swing_id += 1
+
+func _make_swing_mesh() -> void:
+	# the attack needs something visible on screen: a blade that sweeps in front
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.09, 0.95, 0.09)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.90, 0.92, 0.97)
+	m.emission_enabled = true
+	m.emission = Color(0.62, 0.68, 0.82)
+	m.emission_energy_multiplier = 1.2
+	$Swing.mesh = blade
+	$Swing.material_override = m
+
+func _update_slash(p: float) -> void:
+	# ribbon between two radii, swept from the start angle to the current one
+	var a0 := -1.30
+	var a1: float = lerpf(a0, 1.30, clampf(p, 0.0, 1.0))
+	var steps := 18
+	_swing_im.clear_surfaces()
+	_swing_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in steps + 1:
+		var t := float(i) / float(steps)
+		var a: float = lerpf(a0, a1, t)
+		var r_mid := 0.66
+		var half := 0.17 * (1.0 - 0.55 * t)
+		var c := Vector3(cos(a), sin(a), 0.0)
+		_swing_im.surface_add_vertex(c * (r_mid - half))
+		_swing_im.surface_add_vertex(c * (r_mid + half))
+	_swing_im.surface_end()
+	if _swing_mat:
+		_swing_mat.albedo_color = Color(1, 1, 1, 0.95 * (1.0 - 0.75 * clampf(p, 0.0, 1.0)))

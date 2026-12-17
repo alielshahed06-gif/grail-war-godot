@@ -1,7 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://char.glb" id="2_char"]
+[ext_resource type="Script" path="res://touch_controls.gd" id="3_touch"]
+[ext_resource type="FontFile" path="res://ui_arabic.ttf" id="4_ar"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.13, 0.15, 0.24, 1)
@@ -90,5 +92,39 @@ offset_left = 12.0
 offset_top = 8.0
 offset_right = 420.0
 offset_bottom = 40.0
-text = "build 261217-0346"
-theme_override_font_sizes/font_size = 16
+text = "build 261217-0705"
+theme_override_font_sizes/font_size = 26
+
+[node name="Hint" type="Label" parent="HUD"]
+anchor_right = 1.0
+offset_top = 52.0
+offset_bottom = 110.0
+text = "اسحب الدايرة الشمال عشان تمشي، ودوس الزرار الأحمر عشان تضرب"
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("4_ar")
+theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+
+[node name="HintEn" type="Label" parent="HUD"]
+anchor_right = 1.0
+offset_top = 112.0
+offset_bottom = 152.0
+text = "Drag the left pad to move, tap HIT to attack"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1, 1, 1, 0.72)
+
+[node name="TouchControls" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("3_touch")
+
+[node name="Flash" type="ColorRect" parent="HUD"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
